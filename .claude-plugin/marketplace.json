@@ -1,0 +1,14 @@
+{
+  "name": "diffbroom",
+  "description": "The diffbroom plugin.",
+  "owner": {
+    "name": "abdurrehman616"
+  },
+  "plugins": [
+    {
+      "name": "diffbroom",
+      "source": "./",
+      "description": "Sweep up what AI coding agents leave in your branch before you open a pull request."
+    }
+  ]
+}

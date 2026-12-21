@@ -1,0 +1,38 @@
+{
+  "name": "diffbroom",
+  "version": "0.1.0",
+  "description": "Sweep up what AI coding agents leave in your branch: chat comments, debug code, dead code and stray files.",
+  "type": "module",
+  "bin": {
+    "diffbroom": "skills/diffbroom/scripts/diffbroom.mjs"
+  },
+  "files": [
+    "skills",
+    ".claude-plugin"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "ai",
+    "claude-code",
+    "codex",
+    "cursor",
+    "agent-skill",
+    "comments",
+    "cleanup",
+    "git",
+    "diff",
+    "code-quality"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abdurrehman616/diffbroom.git"
+  },
+  "homepage": "https://github.com/abdurrehman616/diffbroom#readme",
+  "bugs": "https://github.com/abdurrehman616/diffbroom/issues"
+}
