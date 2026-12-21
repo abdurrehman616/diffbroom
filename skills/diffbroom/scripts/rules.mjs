@@ -36,7 +36,7 @@ const IGNORE = 'diffbroom-ignore';
 
 // Deliberately narrow: "Debug mode is on" and "-----" are often real output.
 const DEBUG_MARK = /^\s*(?:DEBUG\b|\[?debug\]?\s*(?::|["'`])|here\W*\d*\W*["'`]|(?:xxx+|XXX+)\b|=+>|>{3,}|\u{1F50D}|\u{1F41B}|\u{1F449})/u;
-const SCRIPT_PATH = /(?:^|\/)(?:bin|cli|scripts?|tools?|examples?|benchmarks?|docs|tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)(?:cli|test_[^/]*|setup|conftest)\.[a-z]+$/i;
+const SCRIPT_PATH = /(?:^|\/)(?:bin|cli|scripts?|tools?|examples?|benchmarks?|bench|evals?|e2e|perf|docs|tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)(?:cli|test_[^/]*|setup|conftest)\.[a-z]+$/i;
 export const SKIP_PATH = /(?:^|\/)(?:node_modules|vendor|third_party|dist|build|\.git|testdata|__snapshots__)\/|\.min\.|\.d\.ts$|(?:_pb2|\.pb|\.generated|\.g)\.[a-z]+$/i;
 
 const NOTES = /(?:^|\/)(?:(?:IMPLEMENTATION|REFACTOR(?:ING)?|FIX(?:ES)?|CHANGES?|TASK|SESSION|WORK|FINAL|COMPLETION|MIGRATION|BUGFIX|FEATURE)_(?:SUMMARY|REPORT|NOTES|COMPLETE|STATUS|PLAN)|SUMMARY)\.(?:md|txt)$/;
@@ -228,6 +228,9 @@ export function scanSource(src, { path, lines, removed = '' }) {
       const effects = !isAlways && /\(|\+\+|--(?!-)|\bawait\b|(?<![=!<>])=(?![=>])/.test(arg.replace(/(["'])(?:\\.|(?!\1).)*\1/g, ''));
       hits.push({ line: l, code, marked, effects, comment: comments.some((c) => c.start >= first && c.start < lineEnd(l)) });
     }
+    // Several plain prints in one file are output the file is meant to show,
+    // such as a report from a test runner, not forgotten debugging.
+    if (hits.filter((h) => !h.marked).length >= 3) printsAlready = true;
     const flagged = hits.filter((h) => h.marked || !printsAlready);
     const flaggedLines = new Set(flagged.map((h) => h.line));
     const neighbour = (l, step) => {

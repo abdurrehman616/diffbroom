@@ -78,6 +78,14 @@ test('ordinary printing is fine where the project already prints', () => {
   const src = 'console.log("Usage: x");\nconsole.log("done");\n';
   assert.deepEqual(levels(src, 'src/a.js', { lines: new Set([2]) }), []);
   assert.deepEqual(levels(src, 'bin/a.js'), []);
+  assert.deepEqual(levels('foo();\nconsole.log(a);\n', 'evals/run.ts'), []);
+});
+
+test('a file that prints several results is printing on purpose', () => {
+  const report = 'foo();\nconsole.log(`\\n> ${name}`);\nconsole.log(` ${row}`);\nconsole.log(total);\n';
+  assert.deepEqual(levels(report), []);
+  assert.deepEqual(levels(`${report}console.log("DEBUG", x);\n`), ['debug-code:safe']);
+  assert.deepEqual(levels('foo();\nconsole.log(a);\nconsole.log(b);\n'), ['debug-code:manual', 'debug-code:manual']);
 });
 
 test('finds commented-out code but not prose', () => {
