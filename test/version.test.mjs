@@ -12,3 +12,9 @@ test('the version is the same everywhere', () => {
   assert.equal(cli, version('package.json'));
   assert.equal(version('.claude-plugin/plugin.json'), version('package.json'));
 });
+
+test('the README examples use this version', () => {
+  const readme = readFileSync(file('README.md'), 'utf8');
+  const used = [...readme.matchAll(/(?:abdurrehman616\/diffbroom@|rev: )v([\d.]+)/g)].map((m) => m[1]);
+  assert.deepEqual(used, [version('package.json'), version('package.json')]);
+});

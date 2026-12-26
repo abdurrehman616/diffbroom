@@ -1,0 +1,7 @@
+- id: diffbroom
+  name: diffbroom
+  description: Find what AI coding agents left in the files you are committing.
+  entry: diffbroom --check
+  language: node
+  # One run at a time gives one report.
+  require_serial: true

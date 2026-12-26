@@ -7,7 +7,7 @@ import { openRepo, UserError } from './git.mjs';
 import { languageOf } from './lexer.mjs';
 import { applyEdits, RULES, scanSource, SKIP_PATH, strayFile } from './rules.mjs';
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 const MAX_BYTES = 1024 * 1024;
 const HELP = `diffbroom ${VERSION} - sweep up what AI coding agents leave in your branch
 
@@ -189,13 +189,16 @@ function main() {
   for (const s of o.skip) if (!RULES[s]) throw new UserError(`Unknown rule "${s}". Rules: ${Object.keys(RULES).join(', ')}`);
 
   const repo = openRepo(process.cwd());
-  if (positionals[0] === 'undo') {
+  // A pre-commit hook passes file names, and one of them may be "undo".
+  if (positionals[0] === 'undo' && !o.check) {
     if (positionals.length > 1 || o.fix) throw new UserError('undo takes no other arguments.');
     return undo(repo);
   }
-  const here = realpathSync(process.cwd());
+  // The native version also resolves short Windows names, such as RUNNER~1.
+  const here = realpathSync.native(process.cwd());
+  const top = realpathSync.native(repo.root);
   const paths = positionals.map((p) => {
-    const rel = relative(realpathSync(repo.root), resolve(here, p)).split(sep).join('/');
+    const rel = relative(top, resolve(here, p)).split(sep).join('/');
     if (rel === '..' || rel.startsWith('../')) throw new UserError(`"${p}" is outside this repository.`);
     if (!existsSync(resolve(here, p))) throw new UserError(`"${p}" does not exist.`);
     return rel;

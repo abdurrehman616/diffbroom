@@ -1,0 +1,19 @@
+name: diffbroom
+description: Find what AI coding agents left in a pull request - chat comments, debug code, dead code and stray files.
+author: abdurrehman616
+branding:
+  icon: wind
+  color: green
+inputs:
+  base:
+    description: Branch or commit to compare with. The default is the branch the pull request merges into.
+    default: ''
+  skip:
+    description: Rules to turn off, separated by spaces or commas.
+    default: ''
+  fail:
+    description: Set to false to only show the findings, without failing the check.
+    default: 'true'
+runs:
+  using: node24
+  main: action.mjs

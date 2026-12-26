@@ -9,7 +9,7 @@
 [![Node.js 22+](https://img.shields.io/badge/node-22%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
-[Quick start](#quick-start) • [What it finds](#what-it-finds) • [AI agents](#use-it-with-your-ai-agent) • [CI](#use-it-in-ci) • [Safety](#is-it-safe) • [FAQ](#faq)
+[Quick start](#quick-start) • [What it finds](#what-it-finds) • [AI agents](#use-it-with-your-ai-agent) • [CI](#use-it-in-ci) • [pre-commit](#use-it-before-each-commit) • [Safety](#is-it-safe) • [FAQ](#faq)
 
 <img src="https://raw.githubusercontent.com/abdurrehman616/diffbroom/main/assets/demo.svg" alt="diffbroom lists five leftovers in a branch and marks three of them safe to remove" width="760">
 
@@ -102,7 +102,7 @@ Then ask: *"Clean up this branch with diffbroom."* The agent removes the safe fi
 
 ## Use it in CI
 
-This GitHub Actions workflow fails a pull request that still has leftovers. Save it as `.github/workflows/diffbroom.yml`:
+This GitHub Action checks each pull request and shows every leftover on its line. Save it as `.github/workflows/diffbroom.yml`:
 
 ```yaml
 name: diffbroom
@@ -118,11 +118,32 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npx --yes diffbroom --check --base "origin/$GITHUB_BASE_REF"
+      - uses: abdurrehman616/diffbroom@v0.2.0
 ```
+
+| Input | What it does |
+|---|---|
+| `fail` | Set to `false` to show the findings without failing the check |
+| `skip` | Rules to turn off, such as `dead-code, stray-file` |
+| `base` | Branch or commit to compare with. The default is the branch the pull request merges into |
+
+On another CI system, run `npx --yes diffbroom --check --base origin/main`.
+
+## Use it before each commit
+
+With [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/abdurrehman616/diffbroom
+    rev: v0.2.0
+    hooks:
+      - id: diffbroom
+```
+
+It checks the files you are committing, and stops the commit if it finds something. It never changes your files. To commit anyway, run `SKIP=diffbroom git commit`.
+
+With Husky or a plain git hook, run `npx --yes diffbroom --check`. That checks your whole branch.
 
 ## Is it safe?
 
