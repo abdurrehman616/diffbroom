@@ -189,7 +189,8 @@ function main() {
   for (const s of o.skip) if (!RULES[s]) throw new UserError(`Unknown rule "${s}". Rules: ${Object.keys(RULES).join(', ')}`);
 
   const repo = openRepo(process.cwd());
-  if (positionals[0] === 'undo') {
+  // A pre-commit hook passes file names, and one of them may be "undo".
+  if (positionals[0] === 'undo' && !o.check) {
     if (positionals.length > 1 || o.fix) throw new UserError('undo takes no other arguments.');
     return undo(repo);
   }

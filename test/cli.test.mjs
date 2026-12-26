@@ -107,3 +107,12 @@ test('works before the first commit', (t) => {
   const x = spawnSync(process.execPath, [CLI], { cwd: dir, encoding: 'utf8' });
   assert.match(x.stdout, /1 safe/);
 });
+
+test('--check never runs undo, even for a file with that name', (t) => {
+  const r = repo(t);
+  r.write('app.js', 'foo();\n// As you requested\nbar();\n');
+  r.run('--fix');
+  r.write('undo', 'text\n');
+  assert.equal(r.run('--check', 'undo').status, 0);
+  assert.equal(r.read('app.js'), 'foo();\nbar();\n');
+});
