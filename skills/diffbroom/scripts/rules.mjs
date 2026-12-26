@@ -36,8 +36,8 @@ const PLACEHOLDER = /^(?:\.{3}|…)?\s*(?:\(?(?:the )?(?:rest of|remaining|exist
 const IGNORE = 'diffbroom-ignore';
 
 // Deliberately narrow: "Debug mode is on", "-----", "DEBUG=0" and "==> Building"
-// are often real output. An arrow only counts when a value follows it directly.
-const DEBUG_MARK = /^\s*(?:DEBUG\b(?!\s*=)|\[?debug\]?\s*(?::|["'`])|here\W*\d*\W*["'`]|(?:xxx+|XXX+)\b|(?:=+>|>{3,})\s*["'`]\s*,|\u{1F50D}|\u{1F41B}|\u{1F449})/u;
+// are often real output. An arrow or emoji alone only counts when a value follows it.
+const DEBUG_MARK = /^\s*(?:(?:[\u{1F50D}\u{1F41B}\u{1F449}]\s*)?(?:DEBUG\b(?!\s*=)|\[?debug\]?\s*(?::|["'`]))|here\W*\d*\W*["'`]|(?:xxx+|XXX+)\b|(?:=+>|>{3,}|[\u{1F50D}\u{1F41B}\u{1F449}])\s*["'`]\s*,)/u;
 const SCRIPT_PATH = /(?:^|\/)(?:bin|cli|scripts?|tools?|examples?|benchmarks?|bench|evals?|e2e|perf|docs|tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)(?:cli|test_[^/]*|setup|conftest)\.[a-z]+$/i;
 export const SKIP_PATH = /(?:^|\/)(?:node_modules|vendor|third_party|dist|build|\.git|testdata|__snapshots__)\/|\.min\.|\.d\.ts$|(?:_pb2|\.pb|\.generated|\.g)\.[a-z]+$/i;
 

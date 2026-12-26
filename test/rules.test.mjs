@@ -223,3 +223,12 @@ test('an arrow before a message is progress output, not a debug marker', () => {
     assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:safe'], c);
   }
 });
+
+test('an emoji before a message is output, not a debug marker', () => {
+  for (const c of ['"🔍 Searching for files"', '"👉 Open http://localhost:3000"', '"🐛 Report bugs at", url', 'f"🔍 {name}"', '"🔍 DEBUG=1"']) {
+    assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:manual'], c);
+  }
+  for (const c of ['"🔍", a', '"👉 ", a', '"🐛 DEBUG", a', '"🔍 debug: a", a', '"🔍 [debug]: a", a']) {
+    assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:safe'], c);
+  }
+});
