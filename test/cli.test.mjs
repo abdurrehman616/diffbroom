@@ -113,6 +113,16 @@ test('--check never runs undo, even for a file with that name', (t) => {
   r.write('app.js', 'foo();\n// As you requested\nbar();\n');
   r.run('--fix');
   r.write('undo', 'text\n');
-  assert.equal(r.run('--check', 'undo').status, 0);
+  const check = r.run('--check', 'undo');
+  assert.equal(check.status, 0, check.stderr);
   assert.equal(r.read('app.js'), 'foo();\nbar();\n');
+});
+
+test('checks only the files it is given', (t) => {
+  const r = repo(t);
+  r.write('src/a.js', '// As you requested\n');
+  r.write('src/b.js', '// As you requested\n');
+  const check = r.run('--check', '--json', 'src/a.js');
+  assert.equal(check.status, 1, check.stderr);
+  assert.deepEqual(JSON.parse(check.stdout).findings.map((f) => f.file), ['src/a.js']);
 });

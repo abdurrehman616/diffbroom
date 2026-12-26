@@ -194,9 +194,11 @@ function main() {
     if (positionals.length > 1 || o.fix) throw new UserError('undo takes no other arguments.');
     return undo(repo);
   }
-  const here = realpathSync(process.cwd());
+  // The native version also resolves short Windows names, such as RUNNER~1.
+  const here = realpathSync.native(process.cwd());
+  const top = realpathSync.native(repo.root);
   const paths = positionals.map((p) => {
-    const rel = relative(realpathSync(repo.root), resolve(here, p)).split(sep).join('/');
+    const rel = relative(top, resolve(here, p)).split(sep).join('/');
     if (rel === '..' || rel.startsWith('../')) throw new UserError(`"${p}" is outside this repository.`);
     if (!existsSync(resolve(here, p))) throw new UserError(`"${p}" does not exist.`);
     return rel;
