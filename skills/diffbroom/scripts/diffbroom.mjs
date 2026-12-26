@@ -7,7 +7,7 @@ import { openRepo, UserError } from './git.mjs';
 import { languageOf } from './lexer.mjs';
 import { applyEdits, RULES, scanSource, SKIP_PATH, strayFile } from './rules.mjs';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const MAX_BYTES = 1024 * 1024;
 const HELP = `diffbroom ${VERSION} - sweep up what AI coding agents leave in your branch
 

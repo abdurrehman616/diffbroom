@@ -11,7 +11,7 @@
 
 [Quick start](#quick-start) • [What it finds](#what-it-finds) • [AI agents](#use-it-with-your-ai-agent) • [CI](#use-it-in-ci) • [Safety](#is-it-safe) • [FAQ](#faq)
 
-<img src="assets/demo.svg" alt="diffbroom lists five leftovers in a branch and marks three of them safe to remove" width="760">
+<img src="https://raw.githubusercontent.com/abdurrehman616/diffbroom/main/assets/demo.svg" alt="diffbroom lists five leftovers in a branch and marks three of them safe to remove" width="760">
 
 </div>
 
@@ -37,7 +37,7 @@ The comment that explains *why* stays.
 You need [Node.js](https://nodejs.org) 22 or later and git. Run this inside your project:
 
 ```bash
-npx github:abdurrehman616/diffbroom
+npx diffbroom
 ```
 
 This only shows what it found. It changes nothing.
@@ -45,7 +45,7 @@ This only shows what it found. It changes nothing.
 To use it often, install it once:
 
 ```bash
-npm install -g github:abdurrehman616/diffbroom
+npm install -g diffbroom
 ```
 
 | Command | What it does |
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npx --yes github:abdurrehman616/diffbroom --check --base "origin/$GITHUB_BASE_REF"
+      - run: npx --yes diffbroom --check --base "origin/$GITHUB_BASE_REF"
 ```
 
 ## Is it safe?
