@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: abdurrehman616/diffbroom@v0.2.0
+      - uses: abdurrehman616/diffbroom@v0.2.1
 ```
 
 | Input | What it does |
@@ -136,7 +136,7 @@ With [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/abdurrehman616/diffbroom
-    rev: v0.2.0
+    rev: v0.2.1
     hooks:
       - id: diffbroom
 ```
@@ -152,7 +152,7 @@ With Husky or a plain git hook, run `npx --yes diffbroom --check`. That checks y
 - **You can undo it.** Backups are kept inside your `.git` folder.
 - **It works offline.** Once installed, it uses no network, no AI model and no tracking.
 
-It was tried on about 18,000 files (3 million lines) of existing Python, JavaScript, TypeScript and C. It marked 13 things safe to remove, and 10 of them were real breakpoints. Every cleaned Python, JavaScript and TypeScript file that could be checked was still valid code.
+It was tried on about 54,500 files (18 million lines) of existing open-source Python, C, C++, Go, JavaScript and TypeScript. It marked 48 things safe to remove: 38 breakpoints, 5 debug prints and 5 comments. Removing them never broke a file's syntax. Most of those breakpoints were there on purpose, for example in Python's own tests, so read the list before you use `--fix`.
 
 ## FAQ
 

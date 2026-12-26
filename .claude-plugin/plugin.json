@@ -1,6 +1,6 @@
 {
   "name": "diffbroom",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Sweep up what AI coding agents leave in your branch before you open a pull request.",
   "license": "MIT",
   "author": {
