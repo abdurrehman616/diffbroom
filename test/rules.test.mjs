@@ -9,7 +9,7 @@ const fix = (src, path = 'src/a.js') => applyEdits(src, path, scan(src, path).fi
 test('removes comments that narrate the chat', () => {
   assert.equal(fix('// As you requested, use a map\nconst a = 1;\n'), 'const a = 1;\n');
   assert.equal(fix('const a = 1; // Changed from 2 to 1\n'), 'const a = 1;\n');
-  assert.equal(fix('/* NEW: retry */\nfoo();\n'), 'foo();\n');
+  assert.equal(fix('/* I added a retry */\nfoo();\n'), 'foo();\n');
   assert.equal(fix('x = 1  # now uses y\n', 'a.py'), 'x = 1\n');
 });
 
@@ -122,4 +122,70 @@ test('stray files', () => {
   assert.equal(f('docs/SUMMARY.md'), undefined);
   assert.equal(f('SUMMARY.md', ['book.toml']), undefined);
   assert.equal(f('SUMMARY.md', [], false), undefined);
+});
+
+test('a label such as NEW: may describe a value, so it needs review', () => {
+  for (const c of ['NEW: order was created and is not paid yet', 'MODIFIED: file differs from the index', 'REMOVED: member left']) {
+    assert.deepEqual(levels(`const a = 1; // ${c}\n`), ['chat-comment:review'], c);
+  }
+  assert.deepEqual(levels('// Order states.\n// NEW: not paid yet\nfoo();\n'), ['chat-comment:manual']);
+});
+
+test('sees side effects inside Python f-strings', () => {
+  for (const c of [
+    'f"DEBUG {items.pop()}"',
+    "f'DEBUG {next(it)}'",
+    '"DEBUG", f"{items.pop()}"',
+    '"DEBUG", rf"{items.pop()}"',
+    'f"DEBUG {d["x"].pop()}"',
+    'f"DEBUG {a:{width()}}"',
+    'f"DEBUG {(n := 1)}"',
+  ]) assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:review'], c);
+  for (const c of ['f"DEBUG {x}"', 'f"DEBUG x={x} (y={y})"', '"DEBUG {f()}"']) {
+    assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:safe'], c);
+  }
+});
+
+test('never joins two statements that have no semicolon between them', () => {
+  for (const next of ['[1].map(f)', '(function () {})()', '`a`.trim()', '/a/.test(b)', '+a', '-a']) {
+    assert.deepEqual(levels(`const o = {}\nconsole.log("DEBUG");\n${next}\n`), ['debug-code:manual'], next);
+  }
+  // Both logs, or a comment, may sit between the two statements.
+  assert.deepEqual(levels('const o = {}\nconsole.log("DEBUG");\n// note\ndebugger;\n[1].map(f)\n'), ['debug-code:manual', 'debug-code:manual']);
+  // The line above is a finding too, but it stays.
+  assert.deepEqual(levels('foo();\nconsole.log(a)\nconsole.log("DEBUG");\n[1].map(f)\n'), ['debug-code:manual', 'debug-code:manual']);
+  // The call itself continues on the next line.
+  assert.deepEqual(levels('foo();\nconsole.log("DEBUG")\n  || bar();\n'), ['debug-code:manual']);
+  assert.deepEqual(levels('foo();\nconsole.log("DEBUG");\n[1].map(f);\n'), ['debug-code:safe']);
+  assert.deepEqual(levels('const o = {}\nconsole.log("DEBUG")\nbar()\n'), ['debug-code:safe']);
+});
+
+test('text shown by JSX is not a comment or a statement', () => {
+  for (const s of [
+    '<pre>\n  // I added two numbers\n</pre>;\n',
+    '<pre>\n  Example:\n  // I added two numbers\n  {code}\n</pre>;\n',
+    '<pre>\n  {code}\n  // I added two numbers\n</pre>;\n',
+    '<pre>\n  /* I added two numbers */\n</pre>;\n',
+    '<p>// I added this</p>;\n',
+    '<pre>\n  // const a = load();\n</pre>;\n',
+    '<pre>\n  foo();\n  console.log("DEBUG");\n</pre>;\n',
+  ]) {
+    for (const path of ['a.jsx', 'a.tsx', 'a.js']) {
+      const got = scan(s, path);
+      assert.equal(got.length, 1, s);
+      assert.equal(got[0].level, 'manual', `${path}: ${s}`);
+    }
+  }
+});
+
+test('comments near JSX are still removed', () => {
+  for (const s of [
+    'const f = () => {\n  // I added this\n  return <p>a</p>;\n};\n',
+    'return (\n  // I added this\n  <p>a</p>\n);\n',
+    'const a = <p>a</p>;\n// I added this\nconst b = <p>b</p>;\n',
+    'const a = (\n  <p>a</p>\n);\n// I added this\nconst b = <p>b</p>;\n',
+    'const [a] = useState<string>("");\n// I added this\nreturn <p>b</p>;\n',
+    'function A() {\n  return <p>a</p>;\n}\n// I added this\nfunction B() {}\n',
+    '<div\n  // I added this\n  id="a"\n/>;\n',
+  ]) assert.deepEqual(levels(s, 'a.tsx'), ['chat-comment:safe'], s);
 });
