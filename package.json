@@ -1,6 +1,6 @@
 {
   "name": "diffbroom",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Sweep up what AI coding agents leave in your branch: chat comments, debug code, dead code and stray files.",
   "type": "module",
   "bin": {
