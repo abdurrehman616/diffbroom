@@ -35,8 +35,9 @@ const DIRECTIVE = /^(?:eslint|prettier|biome|oxlint|jshint|jslint|global |ts-|@t
 const PLACEHOLDER = /^(?:\.{3}|…)?\s*(?:\(?(?:the )?(?:rest of|remaining|existing|other|previous) (?:the |your |of the )?(?:code|implementation|logic|methods|functions|file|imports|component)\b.*(?:\.{3}|…|unchanged|same|here|as before)\)?|(?:your|actual|real) (?:code|logic|implementation) (?:goes )?here)\s*(?:\.{3}|…)?$|^(?:\.{3}|…)\s*existing code\s*(?:\.{3}|…)$/i;
 const IGNORE = 'diffbroom-ignore';
 
-// Deliberately narrow: "Debug mode is on" and "-----" are often real output.
-const DEBUG_MARK = /^\s*(?:DEBUG\b|\[?debug\]?\s*(?::|["'`])|here\W*\d*\W*["'`]|(?:xxx+|XXX+)\b|=+>|>{3,}|\u{1F50D}|\u{1F41B}|\u{1F449})/u;
+// Deliberately narrow: "Debug mode is on", "-----", "DEBUG=0" and "==> Building"
+// are often real output. An arrow only counts when a value follows it directly.
+const DEBUG_MARK = /^\s*(?:DEBUG\b(?!\s*=)|\[?debug\]?\s*(?::|["'`])|here\W*\d*\W*["'`]|(?:xxx+|XXX+)\b|(?:=+>|>{3,})\s*["'`]\s*,|\u{1F50D}|\u{1F41B}|\u{1F449})/u;
 const SCRIPT_PATH = /(?:^|\/)(?:bin|cli|scripts?|tools?|examples?|benchmarks?|bench|evals?|e2e|perf|docs|tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)(?:cli|test_[^/]*|setup|conftest)\.[a-z]+$/i;
 export const SKIP_PATH = /(?:^|\/)(?:node_modules|vendor|third_party|dist|build|\.git|testdata|__snapshots__)\/|\.min\.|\.d\.ts$|(?:_pb2|\.pb|\.generated|\.g)\.[a-z]+$/i;
 
@@ -115,6 +116,15 @@ function fStringEffects(arg) {
 
 // A JavaScript line that starts like this can continue the statement above it.
 const CONTINUES = /^(?:[[(`/+\-*.,?:|&<>=%^]|!=|in\b|instanceof\b)/;
+
+// "Now returns the time" above "func Now()" describes a function called Now.
+function documentsName(text, next) {
+  const name = /^[A-Za-z_]\w*/.exec(text)?.[0];
+  if (!name) return false;
+  const declared = /^(?:(?:export|default|async|public|private|protected|static|pub|override)\s+)*(?:(?:func(?:\s*\([^)]*\))?|function\*?|def|fn|fun|class|type|struct|interface|enum|const|let|var|val)\s+)?([A-Za-z_]\w*)/.exec(next);
+  // Without a keyword, only a method such as "Now() time.Time" counts.
+  return declared?.[1] === name && (/^\w+\s+\S/.test(declared[0]) || /^\([^()]*\)\s*[\w*[{:]/.test(next.slice(declared[0].length)));
+}
 
 /**
  * @param {string} src
@@ -218,8 +228,10 @@ export function scanSource(src, { path, lines, removed = '' }) {
       continue;
     }
 
-    const strong = g.texts.some((t) => CHAT_STRONG.some((r) => r.test(t)));
-    const weak = !strong && (g.texts.some((t) => CHAT_LABEL.test(t)) || (g.texts.length === 1 && CHAT_WEAK.some((r) => r.test(g.texts[0]))));
+    const named = g.alone && g.endLine < starts.length && documentsName(g.texts[0], codeOf(g.endLine + 1));
+    const chat = named ? g.texts.slice(1) : g.texts;
+    const strong = chat.some((t) => CHAT_STRONG.some((r) => r.test(t)));
+    const weak = !strong && (chat.some((t) => CHAT_LABEL.test(t)) || (g.texts.length === 1 && chat.some((t) => CHAT_WEAK.some((r) => r.test(t)))));
     if (strong || weak) {
       let level = strong && !HAS_REASON.test(full) && !g.doc ? 'safe' : 'review';
       let edit;

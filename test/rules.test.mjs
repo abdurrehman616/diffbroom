@@ -71,7 +71,7 @@ test('a print without a debug marker may be real output, so it is never removed'
   for (const c of ['user', '"Debug mode is on"', '"Here is your receipt"', '"------"', '"Interrupted by user."']) {
     assert.deepEqual(levels(`foo();\nconsole.log(${c});\n`), ['debug-code:manual'], c);
   }
-  assert.equal(fix('foo();\nconsole.log("here");\nconsole.log("here 2", x);\nconsole.log("debug:", x);\nconsole.log("===> x");\n'), 'foo();\n');
+  assert.equal(fix('foo();\nconsole.log("here");\nconsole.log("here 2", x);\nconsole.log("debug:", x);\nconsole.log("===>", x);\n'), 'foo();\n');
 });
 
 test('ordinary printing is fine where the project already prints', () => {
@@ -188,4 +188,38 @@ test('comments near JSX are still removed', () => {
     'function A() {\n  return <p>a</p>;\n}\n// I added this\nfunction B() {}\n',
     '<div\n  // I added this\n  id="a"\n/>;\n',
   ]) assert.deepEqual(levels(s, 'a.tsx'), ['chat-comment:safe'], s);
+});
+
+test('a comment that documents a name such as Now is not about an edit', () => {
+  for (const [c, next, path] of [
+    ['// Now returns the current local time.', 'func Now() Time {', 'a.go'],
+    ['// Now returns the current local time.\n// It uses the system clock.', 'func Now() Time {', 'a.go'],
+    ['// Now returns the time of c.', 'func (c *Clock) Now() Time {', 'a.go'],
+    ['\t// Now returns the current time.', '\tNow() time.Time', 'a.go'],
+    ['// Removed reports whether x was taken from y.', 'func Removed(x, y int) bool {', 'a.go'],
+    ['// now returns the current time', 'export function now() {', 'a.js'],
+    ['// now returns the current time', 'const now = () => Date.now();', 'a.ts'],
+    ['# now returns the current time', 'def now():', 'a.py'],
+  ]) assert.deepEqual(levels(`${c}\n${next}\n`, path), [], next);
+  assert.deepEqual(levels('// Now returns a copy\nfunc Get() T {\n', 'a.go'), ['chat-comment:safe']);
+  assert.deepEqual(levels('// Now returns a copy\nfunc Nowhere() T {\n', 'a.go'), ['chat-comment:safe']);
+  assert.deepEqual(levels('// now returns a copy\nfoo(now);\n'), ['chat-comment:safe']);
+  // The rest of the comment is still checked.
+  assert.deepEqual(levels('// Now returns the time.\n// As you requested, in UTC.\nfunc Now() Time {\n', 'a.go'), ['chat-comment:manual']);
+});
+
+test('a setting named DEBUG is output, not a debug marker', () => {
+  for (const c of ["'DEBUG=0 # Set to 1 for debug builds'", '"DEBUG = 1"', 'f"DEBUG={debug}"']) {
+    assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:manual'], c);
+  }
+  assert.deepEqual(levels('a = 1\nprint("DEBUG x=", x)\n', 'a.py'), ['debug-code:safe']);
+});
+
+test('an arrow before a message is progress output, not a debug marker', () => {
+  for (const c of ['f"=====> Handling {name}"', '"==> Done"', '">>> Building", name', '"=>"']) {
+    assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:manual'], c);
+  }
+  for (const c of ['">>>>>>", a, b', "'=>', a"]) {
+    assert.deepEqual(levels(`a = 1\nprint(${c})\n`, 'a.py'), ['debug-code:safe'], c);
+  }
 });
