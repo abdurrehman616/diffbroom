@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: abdurrehman616/diffbroom@v0.2.0
+      - uses: abdurrehman616/diffbroom@v0.2.1
 ```
 
 | Input | What it does |
@@ -136,7 +136,7 @@ With [pre-commit](https://pre-commit.com), add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/abdurrehman616/diffbroom
-    rev: v0.2.0
+    rev: v0.2.1
     hooks:
       - id: diffbroom
 ```
