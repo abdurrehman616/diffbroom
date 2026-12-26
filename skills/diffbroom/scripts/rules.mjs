@@ -21,8 +21,9 @@ const CHAT_STRONG = [
   /^(?:changed|switched|renamed|refactored|migrated) from\b.+\bto\b/i,
   /^(?:changed|updated|refactored|modified|switched) to (?:use|call|return|handle|support)\b/i,
   /^now (?:uses|calls|returns|handles|supports|accepts|includes)\b/i,
-  /^(?:NEW|CHANGED|ADDED|MODIFIED|REMOVED|UPDATED|FIXED)\s*:(?!\s*\d)/,
 ];
+// "NEW: not paid yet" may describe a status value instead of an edit.
+const CHAT_LABEL = /^(?:NEW|CHANGED|ADDED|MODIFIED|REMOVED|UPDATED|FIXED)\s*:(?!\s*\d)/;
 const CHAT_WEAK = [
   /\bthe user (?:asked|requested|wants|wanted) (?:for|to|us|me|it|this|that)\b/i,
   /\b(?:previously|used to be|formerly)\b.+\b(?:now|but)\b/i,
@@ -99,6 +100,22 @@ function balanced(s) {
   return d === 0;
 }
 
+// The parts of an f-string in braces are code, so they can have side effects.
+function fStringEffects(arg) {
+  if (!/(?:^|\W)(?:r?[ft]|[ft]r)["']/i.test(arg)) return false;
+  let depth = 0;
+  let inside = '';
+  for (const c of arg) {
+    if (c === '}' && depth) depth--;
+    if (depth) inside += c;
+    if (c === '{') depth++;
+  }
+  return /\(|:=|\bawait\b/.test(inside);
+}
+
+// A JavaScript line that starts like this can continue the statement above it.
+const CONTINUES = /^(?:[[(`/+\-*.,?:|&<>=%^]|!=|in\b|instanceof\b)/;
+
 /**
  * @param {string} src
  * @param {{path:string, lines:Set<number>|null, removed:string}} info
@@ -145,6 +162,28 @@ export function scanSource(src, { path, lines, removed = '' }) {
   };
   const wholeLines = (a, b) => ({ start: lineStart(a), end: lineEnd(b) });
 
+  // Text between JSX tags is shown to users, even if it looks like a comment or
+  // a statement. This is a guess without a parser, so it only ever makes a
+  // finding more careful.
+  const inJsxText = (pos) => {
+    if (lang !== 'js' || /\.[mc]?ts$/i.test(path)) return false;
+    // The text must end at a tag or at an expression in braces.
+    if (!/^[^<>{}]*(?:<[/>A-Za-z]|\{)/.test(src.slice(pos))) return false;
+    let depth = 0;
+    for (let i = pos - 1; i >= 0; i--) {
+      if (mask[i] !== CODE) continue;
+      const c = src[i];
+      if (c === '}') depth++;
+      else if (c === '{' && depth-- === 0) return false;
+      else if (depth) continue;
+      else if (c === '<') return false;
+      // Not the end of a tag that text can follow: "=>", "Map<string>(",
+      // "<p />;" or "<p></p>\n)".
+      else if (c === '>') return src[i - 1] !== '=' && !/^(?:\(|\s*[=;,)\]|&])/.test(src.slice(i + 1, pos));
+    }
+    return false;
+  };
+
   // Consecutive comment lines are read as one comment.
   const groups = [];
   for (const c of comments) {
@@ -180,7 +219,7 @@ export function scanSource(src, { path, lines, removed = '' }) {
     }
 
     const strong = g.texts.some((t) => CHAT_STRONG.some((r) => r.test(t)));
-    const weak = !strong && g.texts.length === 1 && g.texts.some((t) => CHAT_WEAK.some((r) => r.test(t)));
+    const weak = !strong && (g.texts.some((t) => CHAT_LABEL.test(t)) || (g.texts.length === 1 && CHAT_WEAK.some((r) => r.test(g.texts[0]))));
     if (strong || weak) {
       let level = strong && !HAS_REASON.test(full) && !g.doc ? 'safe' : 'review';
       let edit;
@@ -189,7 +228,7 @@ export function scanSource(src, { path, lines, removed = '' }) {
       const jsxComment = jsx && g.before.trim() === '{' && g.after === '}';
       if (jsxComment && g.line > 1 && /(?<!=)>$/.test(codeOf(g.line - 1))) edit = wholeLines(g.line, g.endLine);
       if (jsx && !g.alone && !jsxComment && level === 'safe') level = 'review';
-      if (g.texts.length > 1 || !edit) level = 'manual';
+      if (g.texts.length > 1 || !edit || inJsxText(g.start)) level = 'manual';
       add({ ...base, rule: 'chat-comment', level, edit });
       continue;
     }
@@ -197,7 +236,7 @@ export function scanSource(src, { path, lines, removed = '' }) {
     if (g.alone && !g.block && !g.doc) {
       const real = g.texts.filter((t) => t && !/^[\])},;]+$/.test(t));
       if (real.length && real.every((t) => looksLikeCode(t, lang)) && bracesMatch(g.texts.join('\n'))) {
-        add({ ...base, rule: 'dead-code', level: 'review', edit: wholeLines(g.line, g.endLine) });
+        add({ ...base, rule: 'dead-code', level: inJsxText(g.start) ? 'manual' : 'review', edit: wholeLines(g.line, g.endLine) });
       }
     }
   }
@@ -225,7 +264,7 @@ export function scanSource(src, { path, lines, removed = '' }) {
       if (/\bfile\s*=/.test(arg)) continue;
       const str = /^f?(["'`])(.*)$/s.exec(arg);
       const marked = isAlways || lang === 'rust' || Boolean(str && DEBUG_MARK.test(str[2]));
-      const effects = !isAlways && /\(|\+\+|--(?!-)|\bawait\b|(?<![=!<>])=(?![=>])/.test(arg.replace(/(["'])(?:\\.|(?!\1).)*\1/g, ''));
+      const effects = !isAlways && (/\(|\+\+|--(?!-)|\bawait\b|(?<![=!<>])=(?![=>])/.test(arg.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')) || (lang === 'py' && fStringEffects(arg)));
       hits.push({ line: l, code, marked, effects, comment: comments.some((c) => c.start >= first && c.start < lineEnd(l)) });
     }
     // Several plain prints in one file are output the file is meant to show,
@@ -237,6 +276,14 @@ export function scanSource(src, { path, lines, removed = '' }) {
       for (let k = l + step; k >= 1 && k <= starts.length; k += step) if (!flaggedLines.has(k) && codeOf(k)) return k;
       return 0;
     };
+    // Without a semicolon, JavaScript would join the statement above to a next
+    // line such as "[1].map(f)" once the call between them is gone.
+    const joins = (h, p, q) => {
+      if (lang !== 'js' || !q || !CONTINUES.test(codeOf(q))) return false;
+      if (!/;$/.test(h.code)) return true;
+      for (let k = h.line - 1; k >= p && k >= 1; k--) if (codeOf(k) && !/[;{]$/.test(codeOf(k))) return true;
+      return false;
+    };
     const indent = (l) => /^\s*/.exec(rawLine(l))[0].length;
     for (const h of flagged) {
       const p = neighbour(h.line, -1);
@@ -246,7 +293,7 @@ export function scanSource(src, { path, lines, removed = '' }) {
       // braces, would change or break the program.
       const breaks = lang === 'py'
         ? /[\\(,[{]$/.test(prev) || (/:$/.test(prev) && (!q || indent(q) < indent(h.line)))
-        : !/[;{}]$/.test(prev);
+        : !/[;{}]$/.test(prev) || joins(h, p, q) || inJsxText(lineStart(h.line));
       const level = breaks || !h.marked ? 'manual' : !h.effects && !h.comment && lang !== 'go' ? 'safe' : 'review';
       add({ line: h.line, endLine: h.line, rule: 'debug-code', level: lang === 'go' ? 'manual' : level, text: h.code, edit: wholeLines(h.line, h.line) });
     }

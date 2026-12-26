@@ -72,7 +72,7 @@ npm install -g github:abdurrehman616/diffbroom
 
 | Rule | Example | Level |
 |---|---|---|
-| `chat-comment` | `// now uses the new API` | 🟢 `safe`, or 🟡 `review` if it gives a reason |
+| `chat-comment` | `// now uses the new API` | 🟢 `safe`, or 🟡 `review` if it gives a reason or starts with a label such as `NEW:` |
 | `debug-code` | `debugger;` `breakpoint()` `print("DEBUG", x)` | 🟢 `safe` |
 | `debug-code` | `console.log(user)` with no debug marker | 🔵 `manual` |
 | `dead-code` | `// const old = load();` | 🟡 `review` |
